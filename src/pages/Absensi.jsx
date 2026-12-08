@@ -1,17 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { saveAs } from 'file-saver';
 import Select from 'react-select';
 
 import api from '../api/api';
-import { Toast, Confirm } from '../utils/sweetalert';
+import { Toast } from '../utils/sweetalert';
 import { useCrudPage } from '../utils/useCrudPage';
 import { useAuth } from '../utils/useAuth';
-import { getCachedSubCompanies, getCachedCostCenters } from '../utils/masterDataCache';
 
 import PageHeader from '../components/PageHeader';
 import LoadingButton from '../components/LoadingButton';
-import AbsensiTable from '../components/absensi_all/AbsensiTable';
-import AbsensiForm from '../components/absensi_all/AbsensiForm';
+import AbsensiReportTable from '../components/absensi_all/AbsensiReportTable';
 
 const Absensi = () => {
   const getTodayString = () => {
@@ -24,28 +22,28 @@ const Absensi = () => {
 
   const crud = useCrudPage();
   const { user } = useAuth();
-  
+
   // Flag Pembatasan Hak Akses SSO
   const isSubCompanyRestricted = user?.allowed_subcompanies && user.allowed_subcompanies.length > 0;
   const isDeptRestricted       = user?.allowed_costcenters && user.allowed_costcenters.length > 0;
-
-  const [editData, setEditData] = useState(null);
 
   // --- MASTER DATA STATES ---
   const [subCompanies, setSubCompanies] = useState([]);
   const [departments, setDepartments]   = useState([]);
 
   // --- STATE FORM FILTER (DRAFT) ---
+  const [workerType, setWorkerType]             = useState(isSubCompanyRestricted ? 'os' : 'all');
   const [statusFilter, setStatusFilter]         = useState('all_data');
-  const [shiftFilter, setShiftFilter]           = useState('');
+  const [shiftFilter, setShiftFilter]           = useState(''); 
   const [subCompanyInput, setSubCompanyInput]   = useState('');
   const [departmentInput, setDepartmentInput]   = useState('');
   const [startDate, setStartDate]               = useState(getTodayString());
   const [endDate, setEndDate]                   = useState(getTodayString());
 
   // --- STATE APPLIED FILTER (TERAPAN) ---
+  const [appliedWorkerType, setAppliedWorkerType]     = useState(isSubCompanyRestricted ? 'os' : 'all');
   const [appliedStatusFilter, setAppliedStatusFilter] = useState('all_data');
-  const [appliedShiftFilter, setAppliedShiftFilter]   = useState('');
+  const [appliedShiftFilter, setAppliedShiftFilter]   = useState(''); 
   const [appliedSubCompany, setAppliedSubCompany]     = useState('');
   const [appliedDepartment, setAppliedDepartment]     = useState('');
   const [appliedStartDate, setAppliedStartDate]       = useState(getTodayString());
@@ -56,20 +54,19 @@ const Absensi = () => {
   const [isFilterDirty, setIsFilterDirty]     = useState(false);
 
   // --- ACTION LOADING STATES ---
-  const [isUploading, setIsUploading]             = useState(false);
   const [isExporting, setIsExporting]             = useState(false);
-  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
   const [isApplyingFilter, setIsApplyingFilter]   = useState(false);
-
-  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [subData, deptData] = await Promise.all([
-          getCachedSubCompanies(),
-          getCachedCostCenters(),
+        const [resSub, resDept] = await Promise.all([
+          api.get('/subcom?page=1&pageSize=200'),
+          api.get('/costcenter?page=1&pageSize=200'),
         ]);
+
+        const subData  = resSub.data.data || [];
+        const deptData = resDept.data.data || [];
 
         setSubCompanies(subData);
         setDepartments(deptData);
@@ -79,6 +76,8 @@ const Absensi = () => {
           const defaultSub = allowedSubList.length > 0 ? allowedSubList[0].sub_company_id : subData[0].sub_company_id;
           setSubCompanyInput(defaultSub);
           setAppliedSubCompany(defaultSub);
+          setWorkerType('os');
+          setAppliedWorkerType('os');
         }
 
         if (isDeptRestricted && deptData.length > 0) {
@@ -105,26 +104,29 @@ const Absensi = () => {
     setAppliedSubCompany(subCompanyInput);
     setAppliedDepartment(departmentInput);
     setAppliedStatusFilter(statusFilter);
-    setAppliedShiftFilter(shiftFilter);
-    
+    setAppliedShiftFilter(shiftFilter); 
+    setAppliedWorkerType(workerType);
+
     setIsFilterApplied(true);
     setIsFilterDirty(false);
-    
+
     crud.handleSearch();
     setTimeout(() => setIsApplyingFilter(false), 300);
   };
 
   const handleResetFilters = () => {
+    setWorkerType(isSubCompanyRestricted ? 'os' : 'all');
     setStatusFilter('all_data');
-    setShiftFilter('');
+    setShiftFilter(''); 
     setSubCompanyInput(isSubCompanyRestricted ? appliedSubCompany : '');
     setDepartmentInput(isDeptRestricted ? appliedDepartment : '');
     setStartDate(getTodayString());
     setEndDate(getTodayString());
     crud.setSearchInput('');
 
+    setAppliedWorkerType(isSubCompanyRestricted ? 'os' : 'all');
     setAppliedStatusFilter('all_data');
-    setAppliedShiftFilter('');
+    setAppliedShiftFilter(''); 
     if (!isSubCompanyRestricted) setAppliedSubCompany('');
     if (!isDeptRestricted) setAppliedDepartment('');
     setAppliedStartDate(getTodayString());
@@ -134,104 +136,45 @@ const Absensi = () => {
     setIsFilterDirty(false);
   };
 
-  const handleCreateNew = () => {
-    setEditData(null);
-    crud.handleAdd();
-  };
-
-  const handleEdit = (data) => {
-    setEditData(data);
-    crud.handleAdd();
-  };
-
-  const handleCloseForm = () => {
-    setEditData(null);
-    crud.handleClose();
-  };
-
-  const handleDownloadTemplate = async () => {
+  const handleExport = async () => {
     if (isFilterDirty) {
-      Toast.fire({ icon: 'warning', title: 'Terapkan filter yang baru diubah sebelum mengunduh template.' });
+      Toast.fire({ icon: 'warning', title: 'Terapkan filter yang baru diubah sebelum mengeksport data.' });
       return;
     }
 
-    setIsDownloadingTemplate(true);
+    setIsExporting(true);
     try {
-      const params = {
-        start_date: appliedStartDate || '',
-        end_date: appliedEndDate || '',
+      const params = new URLSearchParams({
         search: crud.appliedSearch || '',
         sub_company: appliedSubCompany || '',
         department: appliedDepartment || '',
-      };
-
-      const { data } = await api.get('/absensi/template', { 
-        params: params,
-        responseType: 'blob' 
-      });
+        start_date: appliedStartDate || '',
+        end_date: appliedEndDate || '',
+        status_filter: appliedStatusFilter || 'all_data',
+        shift: appliedShiftFilter || '', 
+        worker_type: appliedWorkerType || 'all'
+      }).toString();
       
-      saveAs(data, `Template_Mass_Update_${appliedStartDate}_to_${appliedEndDate}.xlsx`);
-    } catch (error) {
-      if (error.response && error.response.data && error.response.data.type === 'application/json') {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const errData = JSON.parse(reader.result);
-          Toast.fire({ icon: 'error', title: 'Gagal', text: errData.message });
-        };
-        reader.readAsText(error.response.data);
-      } else {
-        Toast.fire({ icon: 'error', title: 'Gagal mengunduh template Excel' });
-      }
-    } finally {
-      setIsDownloadingTemplate(false);
-    }
-  };
-
-  const handleImport = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIsUploading(true);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    
-    const formData = new FormData();
-    formData.append('file', file);
-    
-    try {
-      const res = await api.post('/absensi/upload', formData, { 
-        headers: { 'Content-Type': 'multipart/form-data' } 
-      });
+      const res = await api.get(`/absensi/export?${params}`, { responseType: 'blob' });
       
-      const { status, message, errors } = res.data;
-      if (status === 'partial_success') {
-        Confirm.fire({ 
-          icon: 'warning', 
-          title: 'Import Selesai dengan Catatan', 
-          html: `<p>${message}</p><div style="text-align:left;max-height:200px;overflow-y:auto;background:#f8f9fa;padding:10px;font-size:.85em">${errors.join('<br>')}</div>`, 
-          confirmButtonText: 'Tutup', 
-          showCancelButton: false 
-        });
-      } else {
-        Toast.fire({ icon: 'success', title: message });
-      }
-      crud.handleRefresh();
-    } catch (error) {
-      const errList = error.response?.data?.errors;
-      if (errList?.length) {
-        Confirm.fire({ 
-          icon: 'error', 
-          title: 'Gagal Import', 
-          html: `<div style="text-align:left;max-height:200px;overflow-y:auto;font-size:.85em">${errList.join('<br>')}</div>`, 
-          confirmButtonText: 'Perbaiki Excel' 
-        });
-      } else {
-        Toast.fire({ icon: 'error', title: error.response?.data?.message || 'Terjadi kesalahan saat upload' });
-      }
+      const fileName = `Absensi_${appliedWorkerType.toUpperCase()}_Filtered_${appliedStartDate}_to_${appliedEndDate}.xlsx`;
+      saveAs(res.data, fileName);
+    } catch {
+      Toast.fire({ icon: 'error', title: 'Gagal mengunduh file Excel' });
     } finally {
-      setIsUploading(false);
+      setIsExporting(false);
     }
   };
 
   // --- DYNAMIC OPTIONS ---
+  const workerTypeOptions = isSubCompanyRestricted
+    ? [ { value: 'os', label: 'Outsourcing (OS)' } ]
+    : [
+        { value: 'all', label: 'Semua Karyawan (All)' },
+        { value: 'tetap', label: 'Tetap / Kontrak' },
+        { value: 'os', label: 'Outsourcing (OS)' }
+      ];
+
   const subCompanyOptions = isSubCompanyRestricted
     ? subCompanies
         .filter(sc => user.allowed_subcompanies.includes(sc.sub_company_id))
@@ -248,14 +191,14 @@ const Absensi = () => {
         .filter(d => user.allowed_costcenters.includes(d.id))
         .map(d => ({ value: d.id, label: d.org_name }))
     : [
-        { value: '', label: 'Semua Department' },
+        { value: '', label: 'Semua Cost Center' },
         ...departments.map(d => ({ value: d.id, label: d.org_name })),
       ];
 
   const statusOptions = [
-    { value: 'all_data', label: 'Semua Status Absensi' },
+    { value: 'all_data', label: 'Semua Data Absensi' },
     { value: 'lengkap', label: 'Data Lengkap' },
-    { value: 'bac', label: 'BAC'},  
+    { value: 'bac', label: 'BAC'},
     { value: 'anomali', label: 'Semua Pelanggaran (Violation)' },
     { value: 'no_in', label: 'Clock In Kosong' },
     { value: 'no_out', label: 'Clock Out Kosong' },
@@ -269,66 +212,57 @@ const Absensi = () => {
     { value: 'SHIFT 3', label: 'SHIFT 3' }
   ];
 
+  const selectStyle = {
+    control: b => ({ ...b, minHeight: 34, fontSize: '0.8rem' }),
+    menuPortal: base => ({ ...base, zIndex: 9999 })
+  };
+
   return (
     <div>
       <PageHeader
-        title="BAC Absensi OS"
-        searchPlaceholder="Cari ID Karyawan / Nama..."
+        title="Report Absensi Employee"
+        searchPlaceholder="Cari ID / Nama Karyawan..."
         searchValue={crud.searchInput}
         onSearchChange={(val) => {
           crud.setSearchInput(val);
           setIsFilterDirty(true);
         }}
         onSearch={handleApplyFilters}
-      >      
+      >
         <LoadingButton
-          loading={isDownloadingTemplate}
-          loadingText="Menyiapkan..."
-          className="btn-app btn-ghost-app"
-          icon="bi bi-download"
-          onClick={handleDownloadTemplate}
+          loading={isExporting}
+          loadingText="Mengeksport..."
+          className="btn-app btn-success-app"
+          icon="bi bi-file-earmark-excel"
+          onClick={handleExport}
+          disabled={isFilterDirty}
         >
-          Template
-        </LoadingButton>
-
-        <input 
-          type="file" 
-          hidden 
-          ref={fileInputRef} 
-          onChange={handleImport} 
-          accept=".xlsx,.xls" 
-          disabled={isUploading} 
-        />
-        <LoadingButton
-          loading={isUploading}
-          loadingText="Proses..."
-          className="btn-app btn-ghost-app"
-          icon="bi bi-upload"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          Upload
-        </LoadingButton>
-
-        <button
-          type="button"
-          className="btn-app btn-primary-app shadow-sm"
-          onClick={handleCreateNew}
-        >
-          <i className="bi bi-plus-circle me-1" />
-          Tambah BAC
-        </button>
-
+          Export Excel
+        </LoadingButton>        
       </PageHeader>
 
-      {crud.showForm && <AbsensiForm onClose={handleCloseForm} onSuccess={crud.handleRefresh} initialData={editData} />}
-
       <div className="app-card">
-
-        {/* --- RAPI: GRID CARD FILTER CONTAINER --- */}
+        
+        {/* --- GRID CARD FILTER CONTAINER --- */}
         <div className="card border-0 bg-light p-3 mb-3 rounded-3 shadow-sm">
-          <div className="row g-2 align-items-end">
+          <div className="row g-3 align-items-end">
 
-            {/* Row 1: Dropdown Filters */}
+            {/* --- BARIS 1 --- */}
+            <div className="col-md-3 col-sm-6">
+              <label className="form-label mb-1 fw-bold text-secondary" style={{ fontSize: '0.75rem' }}>
+                <i className="bi bi-people me-1"></i> Tipe Karyawan
+              </label>
+              <Select 
+                options={workerTypeOptions} 
+                value={workerTypeOptions.find(o => o.value === workerType) || workerTypeOptions[0]} 
+                onChange={o => handleFilterChange(setWorkerType, o?.value || 'all')} 
+                isSearchable={false}
+                isDisabled={isSubCompanyRestricted}
+                menuPortalTarget={document.body}
+                styles={selectStyle}
+              />
+            </div>
+
             <div className="col-md-3 col-sm-6">
               <label className="form-label mb-1 fw-bold text-secondary" style={{ fontSize: '0.75rem' }}>
                 <i className="bi bi-shield-exclamation me-1"></i> Violation Status
@@ -338,26 +272,7 @@ const Absensi = () => {
                 value={statusOptions.find(o => o.value === statusFilter)} 
                 onChange={o => handleFilterChange(setStatusFilter, o?.value || 'all_data')} 
                 menuPortalTarget={document.body}
-                styles={{ 
-                  control: b => ({ ...b, minHeight: 34, fontSize: '0.8rem' }),
-                  menuPortal: base => ({ ...base, zIndex: 9999 })
-                }}
-              />
-            </div>
-
-            <div className="col-md-3 col-sm-6">
-              <label className="form-label mb-1 fw-bold text-secondary" style={{ fontSize: '0.75rem' }}>
-                <i className="bi bi-clock-history me-1"></i> Shift Kerja
-              </label>
-              <Select 
-                options={shiftOptions} 
-                value={shiftOptions.find(o => o.value === shiftFilter) || shiftOptions[0]} 
-                onChange={o => handleFilterChange(setShiftFilter, o?.value || '')} 
-                menuPortalTarget={document.body}
-                styles={{ 
-                  control: b => ({ ...b, minHeight: 34, fontSize: '0.8rem' }),
-                  menuPortal: base => ({ ...base, zIndex: 9999 })
-                }}
+                styles={selectStyle}
               />
             </div>
 
@@ -373,10 +288,7 @@ const Absensi = () => {
                 isClearable={!isSubCompanyRestricted}
                 isSearchable
                 menuPortalTarget={document.body}
-                styles={{ 
-                  control: b => ({ ...b, minHeight: 34, fontSize: '0.8rem' }),
-                  menuPortal: base => ({ ...base, zIndex: 9999 })
-                }}
+                styles={selectStyle}
               />
             </div>
 
@@ -386,21 +298,31 @@ const Absensi = () => {
               </label>
               <Select
                 options={departmentOptions}
-                placeholder="Cari Department..."
+                placeholder="Cari Cost Center..."
                 value={departmentOptions.find(o => o.value === departmentInput) || departmentOptions[0]}
                 onChange={o => handleFilterChange(setDepartmentInput, o?.value || '')}
                 isClearable={!isDeptRestricted}
                 isSearchable
                 menuPortalTarget={document.body}
-                styles={{ 
-                  control: b => ({ ...b, minHeight: 34, fontSize: '0.8rem' }),
-                  menuPortal: base => ({ ...base, zIndex: 9999 })
-                }}
+                styles={selectStyle}
               />
             </div>
 
-            {/* Row 2: Date Range & Action Buttons */}
-            <div className="col-md-3 col-sm-6 mt-2">
+            {/* --- BARIS 2 --- */}
+            <div className="col-md-3 col-sm-6">
+              <label className="form-label mb-1 fw-bold text-secondary" style={{ fontSize: '0.75rem' }}>
+                <i className="bi bi-clock-history me-1"></i> Shift Kerja
+              </label>
+              <Select 
+                options={shiftOptions} 
+                value={shiftOptions.find(o => o.value === shiftFilter) || shiftOptions[0]} 
+                onChange={o => handleFilterChange(setShiftFilter, o?.value || '')} 
+                menuPortalTarget={document.body}
+                styles={selectStyle}
+              />
+            </div>
+
+            <div className="col-md-3 col-sm-6">
               <label className="form-label mb-1 fw-bold text-secondary" style={{ fontSize: '0.75rem' }}>
                 <i className="bi bi-calendar-event me-1"></i> Dari Tanggal
               </label>
@@ -413,7 +335,7 @@ const Absensi = () => {
               />
             </div>
 
-            <div className="col-md-3 col-sm-6 mt-2">
+            <div className="col-md-3 col-sm-6">
               <label className="form-label mb-1 fw-bold text-secondary" style={{ fontSize: '0.75rem' }}>
                 <i className="bi bi-calendar-check me-1"></i> Sampai Tanggal
               </label>
@@ -427,7 +349,7 @@ const Absensi = () => {
               />
             </div>
 
-            <div className="col-md-6 col-sm-12 d-flex justify-content-end align-items-center gap-2 mt-3">
+            <div className="col-md-3 col-sm-12 d-flex justify-content-end align-items-end gap-2">
               {isFilterApplied && (
                 <button 
                   type="button" 
@@ -435,7 +357,7 @@ const Absensi = () => {
                   onClick={handleResetFilters}
                   style={{ height: '34px', fontSize: '0.8rem' }}
                 >
-                  <i className="bi bi-x-circle me-1" /> Clear Filter
+                  <i className="bi bi-x-circle me-1" /> Clear
                 </button>
               )}
 
@@ -454,19 +376,19 @@ const Absensi = () => {
           </div>
         </div>
         
-        {/* WARNING DIRTY FILTER / DATATABLE */}
+        {/* --- DIRTY FILTER WARNING / DATATABLE --- */}
         {isFilterDirty && isFilterApplied  ? (
           <div className="alert alert-warning text-center mt-2 mb-3 py-3" style={{ borderStyle: 'dashed' }} role="alert">
             <i className="bi bi-exclamation-triangle text-warning fs-4 d-block mb-1"></i>
             <span style={{ fontSize: '13px' }}>
               <strong>Filter Sedang Diubah!</strong><br />
-              Silakan klik tombol <b>Terapkan Filter</b> untuk memuat ulang data.
+              Silakan klik tombol <b>Terapkan Filter</b> di pojok kanan bawah area filter untuk memuat ulang data.
             </span>
           </div>
         ) : (
-          <AbsensiTable
+          <AbsensiReportTable
+            workerType={appliedWorkerType}
             refreshTrigger={crud.refreshKey}
-            onEditClick={handleEdit} 
             searchTerm={crud.appliedSearch}
             subCompany={appliedSubCompany}
             department={appliedDepartment}

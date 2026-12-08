@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import PageHeader from '../components/PageHeader';
 import api from '../api/api';
 
-const AbsensiVendor = () => {
+const Absenvendor = () => {
   const [showConfig, setShowConfig] = useState(false);
   const [config, setConfig] = useState({
     clockingType: 'Absensi',
@@ -277,4 +277,4 @@ const AbsensiVendor = () => {
   );
 };
 
-export default AbsensiVendor;
+export default Absenvendor;

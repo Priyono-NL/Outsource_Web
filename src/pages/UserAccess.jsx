@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader';
 import User_m_table from '../components/user-m/User_m_table';
 import User_m_form from '../components/user-m/User_m_form';
 
-const UserManagement = () => {
+const UserAccess = () => {
   const crud = useCrudPage();
 
   return (
@@ -40,4 +40,4 @@ const UserManagement = () => {
   );
 };
 
-export default UserManagement;
+export default UserAccess;

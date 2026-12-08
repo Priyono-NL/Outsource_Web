@@ -1,17 +1,17 @@
 import React from 'react';
 import { useCrudPage } from '../utils/useCrudPage';
 import PageHeader from '../components/PageHeader';
-import Train_m_table from '../components/training-m/Train_m_table';
-import Train_m_form from '../components/training-m/Train_m_form';
+import PeriodePuasaForm from '../components/periodePuasa/PeriodePuasa_form';
+import PeriodePuasaTable from '../components/periodePuasa/PeriodePuasa_table';
 
-const Training_m = () => {
+const Periode = () => {
   const crud = useCrudPage();
 
   return (
     <div>
       <PageHeader
-        title="Master Training"
-        searchPlaceholder="Cari Training..."
+        title="Master Periode Puasa"
+        searchPlaceholder="Cari Tahun..."
         searchValue={crud.searchInput}
         onSearchChange={crud.setSearchInput}
         onSearch={crud.handleSearch}
@@ -25,7 +25,7 @@ const Training_m = () => {
       </PageHeader>
 
       {crud.showForm && (
-        <Train_m_form
+        <PeriodePuasaForm
           onClose={crud.handleClose}
           onSuccess={crud.handleRefresh}
           initialData={crud.editingData}
@@ -33,7 +33,7 @@ const Training_m = () => {
       )}
 
       <div className="app-card">
-        <Train_m_table
+        <PeriodePuasaTable
           refreshTrigger={crud.refreshKey}
           onEditClick={crud.handleEdit}
           searchTerm={crud.appliedSearch}
@@ -42,4 +42,4 @@ const Training_m = () => {
     </div>
   );
 };
-export default Training_m;
+export default Periode;

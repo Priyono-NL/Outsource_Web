@@ -161,10 +161,38 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     removeCookie('sso_token');
     localStorage.clear();
-    sessionStorage.clear();    
+    sessionStorage.clear();
     redirectToSSOLogout();
   };
-  
+
+  const refreshMenus = async () => {
+    try {
+      const res = await api.get('/api/app-menus/my-menus');
+      if (res.data?.success && res.data?.data) {
+        const { menus, permissions } = res.data.data;
+        setUser((prev) => {
+          const updatedUser = {
+            ...(prev || {}),
+            menus,
+            permissions,
+          };
+          const existingCache = JSON.parse(localStorage.getItem('sso_user_cache') || '{}');
+          localStorage.setItem(
+            'sso_user_cache',
+            JSON.stringify({
+              ...existingCache,
+              success: true,
+              user: updatedUser,
+            })
+          );
+          return updatedUser;
+        });
+      }
+    } catch (err) {
+      console.error('Gagal memperbarui menu aktif:', err);
+    }
+  };
+
   if (loading) {
     return (
       <div className="d-flex justify-content-center align-items-center vh-100 bg-light">
@@ -173,7 +201,6 @@ export const AuthProvider = ({ children }) => {
     );
   }
 
-  // TAMPILAN ELEGAN JIKA AKSES MODUL DITOLAK (MENCEGAH INFINITE REDIRECT LOOP)
   if (accessDeniedError) {
     const ssoUrl = import.meta.env.VITE_SSO_URL || 'https://account.ceresnl.com';
 
@@ -199,7 +226,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, role, isAuthenticated, logout }}>
+    <AuthContext.Provider value={{ user, role, isAuthenticated, logout, refreshMenus }}>
       {children}
     </AuthContext.Provider>
   );

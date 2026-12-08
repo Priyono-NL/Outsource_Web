@@ -10,7 +10,7 @@ import PageHeader from '../components/PageHeader';
 import LoadingButton from '../components/LoadingButton';
 import AbsenVendorReport from '../components/absensi_all/AbsenVendorReport';
 
-const ReportAbsenVendor = () => {
+const Reportabsenvendor = () => {
   const getFirstDayOfMonth = () => {
     const today = new Date();
     const yyyy = today.getFullYear();
@@ -243,4 +243,4 @@ const ReportAbsenVendor = () => {
   );
 };
 
-export default ReportAbsenVendor;
+export default Reportabsenvendor;

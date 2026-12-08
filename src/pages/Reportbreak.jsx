@@ -12,7 +12,7 @@ import PageHeader from '../components/PageHeader';
 import LoadingButton from '../components/LoadingButton';
 import BreakReport_Table from '../components/absensi_all/BreakReport_Table';
 
-const Report_Break = () => {
+const Reportbreak = () => {
 
   const getTodayString = () => {
     const today = new Date();
@@ -446,4 +446,4 @@ const Report_Break = () => {
   );
 };
 
-export default Report_Break;
+export default Reportbreak;

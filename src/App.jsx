@@ -4,7 +4,7 @@ import Sidebar from './components/Sidebar';
 import { componentRegistry } from './utils/menuConfig';
 import { AuthProvider, useAuth } from './utils/useAuth';
 
-const AbsensiVendor = React.lazy(() => import('./pages/AbsensiVendor'));
+const Absenvendor = React.lazy(() => import('./pages/Absenvendor'));
 const PendingAccess = React.lazy(() => import('./pages/PendingAccess'));
 // 1. Tambahkan lazy import halaman Kiosk BAC ATN
 const KioskBacAtn = React.lazy(() => import('./pages/KioskBacAtn'));
@@ -188,7 +188,7 @@ const MainLayout = () => {
           <Suspense fallback={<RouteLoader />}>
             {role === 'vendor_app' ? (
               <Routes>
-                <Route path="/absenVendor" element={<AbsensiVendor />} />
+                <Route path="/absenVendor" element={<Absenvendor />} />
                 <Route path="*" element={<Navigate to="/absenVendor" replace />} />
               </Routes>
             ) : isPendingAccess ? (

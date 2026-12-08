@@ -1,102 +1,144 @@
-import React, { lazy } from 'react';
+import React, { lazy, Suspense, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from './useAuth';
 
-// ==========================================
-// 1. LAZY IMPORT SEMUA HALAMAN (CODE SPLITTING)
-// Mengurangi ukuran bundle awal secara drastis
-// ==========================================
-const Dashboard = lazy(() => import('../pages/Dashboard'));
-const RolePermission = lazy(() => import('../pages/RolePermission'));
-const ChangeLogin = lazy(() => import('../pages/ChangeLogin'));
-const Employement = lazy(() => import('../pages/Employment'));
-const OsCard = lazy(() => import('../pages/OsCard'));
-const OsCC = lazy(() => import('../pages/OsCC'));
-const OsGrade = lazy(() => import('../pages/OsGrade'));
-const Blacklist = lazy(() => import('../pages/Blacklist'));
-const Biodata = lazy(() => import('../pages/Biodata'));
-const OsType = lazy(() => import('../pages/OsType'));
-const Alokasi = lazy(() => import('../pages/Alokasi'));
-const OsMedical = lazy(() => import('../pages/OsMedical'));
-const OsTraining = lazy(() => import('../pages/OsTraining'));
-const Canteen = lazy(() => import('../pages/Canteen'));
-const CostCenter = lazy(() => import('../pages/CostCenter'));
-const SubCompany = lazy(() => import('../pages/SubCompany'));
-const Training_m = lazy(() => import('../pages/Training_m'));
-const Medical_m = lazy(() => import('../pages/Medical_m'));
-const Terminal = lazy(() => import('../pages/Terminal'));
-const PeriodePuasa = lazy(() => import('../pages/Periode_puasa'));
-const ObEmployee = lazy(() => import('../pages/ObEmployee'));
-const Absensi = lazy(() => import('../pages/Absensi'));
-const AbsensiVendor = lazy(() => import('../pages/AbsensiVendor'));
-const ReportAktif = lazy(() => import('../pages/ReportAktif'));
-const ReportAbsen = lazy(() => import('../pages/ReportAbsen'));
-const Report_MPCC = lazy(() => import('../pages/Report_MPCC'));
-const Report_Absen = lazy(() => import('../pages/Report_Absen'));
-const Report_MpEmp = lazy(() => import('../pages/Report_MpEmp'));
-const Report_Break = lazy(() => import('../pages/Report_Break'));
-const Report_Access = lazy(() => import('../pages/Report_Access'));
-const ReportAbsenVendor = lazy(() => import('../pages/ReportAbsenVendor'));
-const BacAtn = lazy(() => import('../pages/BacAtn')); 
-const Guest = lazy(() => import('../pages/Guest'));
+const pageModules = import.meta.glob('../pages/**/*.jsx');
 
-// Import Halaman Khusus SSO & Approval
-const AuthCallback = lazy(() => import('../pages/AuthCallback'));
-const UserManagement = lazy(() => import('../pages/UserManagement'));
-
-// ==========================================
-// 2. COMPONENT REGISTRY (PETA ROUTE DINAMIS)
-// ==========================================
-// Key (sebelah kiri) HARUS sama persis dengan kolom 'path' di tabel hr_app_menus MySQL.
-export const componentRegistry = {
-  // --- Core Pages ---
-  '/': <Dashboard />,
-  '/biodata': <Biodata />,
-  '/employment': <ObEmployee />,
-
-  // --- Master OS ---
-  '/osemployment': <Employement />,
-  '/card': <OsCard />,
-  '/oscc': <OsCC />,
-  '/grade': <OsGrade />,
-  '/type': <OsType />,
-  '/blacklist': <Blacklist />,
-
-  // --- Transaksional ---
-  '/alokasi': <Alokasi />,
-  '/os-medical': <OsMedical />,
-  '/os-training': <OsTraining />,
-  '/bac-os': <Absensi />,
-  '/guest': <Guest />,
-
-  // --- Report ---
-  '/os-active': <ReportAktif />,
-  '/absensi': <ReportAbsen />,
-  '/reportHarian': <Report_Absen />,
-  '/reportMpCc': <Report_MPCC />,
-  '/reportMpEmp': <Report_MpEmp />,
-  '/reportBreak': <Report_Break />,
-  '/reportAccess': <Report_Access />,
-
-  // --- Master Data ---
-  '/costcenter': <CostCenter />,
-  '/canteen': <Canteen />,
-  '/sub-company': <SubCompany />,
-  '/training-m': <Training_m />,
-  '/medical-m': <Medical_m />,
-  '/terminal': <Terminal />,
-  '/periode': <PeriodePuasa />,
-
-  // --- Vendor / Kontraktor ---
-  '/absenVendor': <AbsensiVendor />,
-  '/ReportAbsenVendor': <ReportAbsenVendor />,
-
-  // --- BAC SPL DWS ---
-  '/bac-atn': <BacAtn />,
-
-  // --- Administration Pages ---
-  '/role-permission': <RolePermission />,
-  '/change-login': <ChangeLogin />,
-
-  // --- System & Auth Routes ---
-  '/auth/callback': <AuthCallback />,
-  '/user-access': <UserManagement />,
+export const normalizeRoutePath = (p = '') => {
+  if (!p) return '/';
+  const clean = String(p).trim();
+  if (!clean) return '/';
+  const withSlash = clean.startsWith('/') ? clean : `/${clean}`;
+  return withSlash.length > 1 && withSlash.endsWith('/')
+    ? withSlash.slice(0, -1)
+    : withSlash;
 };
+
+// Mengubah nama file menjadi kebab-case lowercase (contoh: OsActive.jsx -> /os-active)
+const filePathToRoutePath = (filePath) => {
+  const relative = filePath
+    .replace(/^\.\.\/pages\//, '')
+    .replace(/\.jsx$/i, '');
+
+  if (relative.toLowerCase() === 'dashboard' || relative.toLowerCase() === 'index') {
+    return '/';
+  }
+
+  const segments = relative.split('/').map((seg) =>
+    seg
+      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .replace(/[\s_]+/g, '-')
+      .toLowerCase()
+  );
+
+  return normalizeRoutePath(`/${segments.join('/')}`);
+};
+
+const buildRegistryFromPages = () => {
+  const registry = {};
+  const paths = [];
+
+  Object.entries(pageModules).forEach(([filePath, loader]) => {
+    const fileName = filePath.split('/').pop() || '';
+    if (fileName.startsWith('_')) return;
+
+    const routePath = filePathToRoutePath(filePath);
+    const LazyPage = lazy(loader);
+    registry[routePath] = <LazyPage />;
+    paths.push(routePath);
+  });
+
+  paths.sort((a, b) => a.localeCompare(b));
+  return { registry, paths };
+};
+
+const { registry: autoRegistry, paths: autoPaths } = buildRegistryFromPages();
+
+export const detectedPagePaths = autoPaths;
+
+const flattenMenus = (menus = []) => {
+  const result = [];
+  const walk = (items) => {
+    for (const item of items || []) {
+      result.push(item);
+      if (Array.isArray(item.children) && item.children.length > 0) {
+        walk(item.children);
+      }
+    }
+  };
+  walk(menus);
+  return result;
+};
+
+export const DynamicDbPage = () => {
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+
+  const matchedMenu = useMemo(() => {
+    const current = normalizeRoutePath(pathname);
+    const allMenus = flattenMenus(user?.menus || []);
+    return allMenus.find((m) => m.path && normalizeRoutePath(m.path) === current) || null;
+  }, [pathname, user?.menus]);
+
+  const title = matchedMenu?.title || 'Halaman Modul';
+  const icon = matchedMenu?.icon || 'bi-ui-checks-grid';
+
+  return (
+    <div className="app-card p-4">
+      <div className="d-flex align-items-center justify-content-between border-bottom pb-3 mb-3">
+        <div className="d-flex align-items-center gap-3">
+          <div
+            className="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary"
+            style={{ width: 42, height: 42, fontSize: 18 }}
+          >
+            <i className={`bi ${icon}`} />
+          </div>
+          <div>
+            <h5 className="fw-bold mb-0">{title}</h5>
+            <small className="text-muted">
+              Path DB: <code>{pathname}</code>
+            </small>
+          </div>
+        </div>
+        <span className="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+          Belum Ada File Page
+        </span>
+      </div>
+
+      <p className="text-muted mb-0">
+        Buat file di <code>src/pages/</code> sesuai path ini agar halaman aslinya terpanggil otomatis.
+      </p>
+    </div>
+  );
+};
+
+export const componentRegistry = {
+  ...autoRegistry,
+};
+
+export const resolveRouteElement = (path) => {
+  // Cek kecocokan persis (case-sensitive untuk path camelCase seperti /reportHarian)
+  if (componentRegistry[path]) {
+    return componentRegistry[path];
+  }
+  const cleanPath = normalizeRoutePath(path).toLowerCase();
+  const matchedKey = Object.keys(componentRegistry).find(
+    (k) => normalizeRoutePath(k).toLowerCase() === cleanPath
+  );
+  if (matchedKey) {
+    return componentRegistry[matchedKey];
+  }
+  return <DynamicDbPage />;
+};
+
+export const renderRegisteredElement = (element) => (
+  <Suspense
+    fallback={
+      <div className="d-flex justify-content-center align-items-center py-5 w-100">
+        <div className="spinner-border text-primary" role="status" />
+      </div>
+    }
+  >
+    {element}
+  </Suspense>
+);

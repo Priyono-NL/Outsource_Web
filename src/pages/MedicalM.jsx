@@ -1,17 +1,17 @@
 import React from 'react';
 import { useCrudPage } from '../utils/useCrudPage';
 import PageHeader from '../components/PageHeader';
-import PeriodePuasaForm from '../components/periodePuasa/PeriodePuasa_form';
-import PeriodePuasaTable from '../components/periodePuasa/PeriodePuasa_table';
+import Medic_m_form from '../components/medical-m/Medic_m_form';
+import Medic_m_table from '../components/medical-m/Medic_m_table';
 
-const PeriodePuasa = () => {
+const MedicalM = () => {
   const crud = useCrudPage();
 
   return (
     <div>
       <PageHeader
-        title="Master Periode Puasa"
-        searchPlaceholder="Cari Tahun..."
+        title="Master Medical"
+        searchPlaceholder="Cari Medical..."
         searchValue={crud.searchInput}
         onSearchChange={crud.setSearchInput}
         onSearch={crud.handleSearch}
@@ -25,7 +25,7 @@ const PeriodePuasa = () => {
       </PageHeader>
 
       {crud.showForm && (
-        <PeriodePuasaForm
+        <Medic_m_form
           onClose={crud.handleClose}
           onSuccess={crud.handleRefresh}
           initialData={crud.editingData}
@@ -33,7 +33,7 @@ const PeriodePuasa = () => {
       )}
 
       <div className="app-card">
-        <PeriodePuasaTable
+        <Medic_m_table
           refreshTrigger={crud.refreshKey}
           onEditClick={crud.handleEdit}
           searchTerm={crud.appliedSearch}
@@ -42,4 +42,4 @@ const PeriodePuasa = () => {
     </div>
   );
 };
-export default PeriodePuasa;
+export default MedicalM;

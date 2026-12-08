@@ -11,7 +11,7 @@ import PageHeader from '../components/PageHeader';
 import LoadingButton from '../components/LoadingButton';
 import MpEmp_Table from '../components/absensi_all/MpEmp_Table';
 
-const Report_MpEmp = () => {
+const Reportmpemp = () => {
   const getTodayString = () => {
     const today = new Date();
     const yyyy = today.getFullYear();
@@ -325,4 +325,4 @@ const Report_MpEmp = () => {
   );
 };
 
-export default Report_MpEmp;
+export default Reportmpemp;

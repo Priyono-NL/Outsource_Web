@@ -1,17 +1,17 @@
 import React from 'react';
 import { useCrudPage } from '../utils/useCrudPage';
 import PageHeader from '../components/PageHeader';
-import Medic_m_form from '../components/medical-m/Medic_m_form';
-import Medic_m_table from '../components/medical-m/Medic_m_table';
+import Train_m_table from '../components/training-m/Train_m_table';
+import Train_m_form from '../components/training-m/Train_m_form';
 
-const Medical_m = () => {
+const TrainingM = () => {
   const crud = useCrudPage();
 
   return (
     <div>
       <PageHeader
-        title="Master Medical"
-        searchPlaceholder="Cari Medical..."
+        title="Master Training"
+        searchPlaceholder="Cari Training..."
         searchValue={crud.searchInput}
         onSearchChange={crud.setSearchInput}
         onSearch={crud.handleSearch}
@@ -25,7 +25,7 @@ const Medical_m = () => {
       </PageHeader>
 
       {crud.showForm && (
-        <Medic_m_form
+        <Train_m_form
           onClose={crud.handleClose}
           onSuccess={crud.handleRefresh}
           initialData={crud.editingData}
@@ -33,7 +33,7 @@ const Medical_m = () => {
       )}
 
       <div className="app-card">
-        <Medic_m_table
+        <Train_m_table
           refreshTrigger={crud.refreshKey}
           onEditClick={crud.handleEdit}
           searchTerm={crud.appliedSearch}
@@ -42,4 +42,4 @@ const Medical_m = () => {
     </div>
   );
 };
-export default Medical_m;
+export default TrainingM;

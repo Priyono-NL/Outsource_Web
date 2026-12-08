@@ -8,7 +8,7 @@ import { useCrudPage } from '../utils/useCrudPage';
 import PageHeader from '../components/PageHeader';
 import MPCC_Table from '../components/absensi_all/MPCC_Table';
 
-const Report_MPCC = () => {
+const Reportmpcc = () => {
 
   const getTodayString = () => {
     const today = new Date();
@@ -140,4 +140,4 @@ const Report_MPCC = () => {
   );
 };
 
-export default Report_MPCC;
+export default Reportmpcc;

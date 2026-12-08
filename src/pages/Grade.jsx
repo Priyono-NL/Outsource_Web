@@ -6,10 +6,10 @@ import { useAuth } from '../utils/useAuth';
 
 import PageHeader from '../components/PageHeader';
 import LoadingButton from '../components/LoadingButton';
-import OsCardForm from '../components/osCard/OsCardForm';
-import OsCardTable from '../components/osCard/OsCardTable';
+import OsGradeForm from '../components/osGrade/OsGradeForm';
+import OsGradeTable from '../components/osGrade/OsGradeTable';
 
-const OsCard = () => {
+const Grade = () => {
   const crud = useCrudPage();
   const { user } = useAuth();
 
@@ -126,8 +126,8 @@ const OsCard = () => {
   return (
     <div>
       <PageHeader
-        title="Absence Card"
-        searchPlaceholder="Cari Nomor Card / ID / Nama..."
+        title="Grade"
+        searchPlaceholder="Cari Grade / ID / Nama..."
         searchValue={crud.searchInput}
         onSearchChange={(val) => {
           crud.setSearchInput(val);
@@ -142,9 +142,9 @@ const OsCard = () => {
           {crud.showForm ? <><i className="bi bi-x" /> Tutup</> : <><i className="bi bi-plus" /> Tambah</>}
         </button>
       </PageHeader>
-      
+
       {crud.showForm && (
-        <OsCardForm 
+        <OsGradeForm 
           onClose={crud.handleClose} 
           onSuccess={crud.handleRefresh} 
           initialData={crud.editingData} 
@@ -152,6 +152,7 @@ const OsCard = () => {
       )}
       
       <div className="app-card">
+
         {/* --- FILTER BAR CONTAINER --- */}
         <div className="filter-bar d-flex flex-wrap gap-3 mb-3">
           
@@ -241,7 +242,7 @@ const OsCard = () => {
             </span>
           </div>
         ) : (
-          <OsCardTable 
+          <OsGradeTable 
             refreshTrigger={crud.refreshKey} 
             onEditClick={crud.handleEdit} 
             searchTerm={crud.appliedSearch} 
@@ -251,9 +252,10 @@ const OsCard = () => {
             isFilterApplied={isFilterApplied}
           />
         )}
+
       </div>
     </div>
   );
 };
 
-export default OsCard;
+export default Grade;

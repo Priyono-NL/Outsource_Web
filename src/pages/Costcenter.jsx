@@ -5,7 +5,7 @@ import CCTable from '../components/costCenter/CCTable';
 import CCForm from '../components/costCenter/CCFrom';
 import { invalidateMasterDataCache } from '../utils/masterDataCache';
 
-const CostCenter = () => {
+const Costcenter = () => {
   const crud = useCrudPage();
 
   const handleSuccess = () => {
@@ -48,4 +48,4 @@ const CostCenter = () => {
     </div>
   );
 };
-export default CostCenter;
+export default Costcenter;
